@@ -1,5 +1,5 @@
-*/.obj/
-*/build/
+**/.obj/
+**/build/
 
 *.ll
 test
