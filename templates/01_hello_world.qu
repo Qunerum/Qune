@@ -1,0 +1,5 @@
+use: Console;
+
+func. main: void() {
+	println("Hello, World!");
+}

@@ -1,0 +1,13 @@
+use: Console;
+
+func. main: void() {
+	var. a: i32 = 10;
+	var. b: i32 = 3;
+	var. sum:  i32 = a + b;
+	var. diff: i32 = a - b;
+	var. prod: i32 = a * b;
+	var. quot: i32 = a / b;
+	var. mod:  i32 = a % b;
+
+	println("a = {a} b = {b}\nsum = {sum} diff = {diff} prod = {prod} quot = {quot} mod = {mod}");
+}

@@ -1,0 +1,15 @@
+use: Console;
+
+func. add: i32(i32: x, i32: y) { return. x + y; }
+func. factorial: i32(i32: n) {
+	if (n <= 1) {
+		return. 1;
+	}
+	return. n * factorial(n - 1);
+}
+
+func. main: void() {
+	var. s: i32 = add(7, 8);
+	var. f: i32 = factorial(5);
+	println("add = {s} fact = {f}");
+}

@@ -1,0 +1,14 @@
+use: Console;
+
+func. main: void() {
+	var. i: i32 = 0;
+	var. acc: i32; // default 0
+
+	while (i < 10) {
+		i++;
+		if (i % 2 == 0) continue;
+		acc = acc + i;
+		if (acc > 15) break;
+	}
+	println("i = {i} acc = {acc}");
+}

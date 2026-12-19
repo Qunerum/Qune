@@ -1,0 +1,9 @@
+use: Console;
+
+func. main: void() {
+	var. x: i32 = 10;
+	var. y: i32 = 12;
+	x += 5;
+	x -= y;
+	println("x = {x}");
+}
