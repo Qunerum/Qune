@@ -2,7 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef unsigned int uint; typedef uint8_t uint8; typedef uint16_t uint16; typedef uint32_t uint32; typedef uint64_t uint64; typedef size_t size;
+typedef unsigned int uint; typedef uint8_t uint8; typedef uint16_t uint16; typedef uint32_t uint32; typedef uint64_t uint64;
+typedef size_t size; typedef int8_t int8; typedef int16_t int16; typedef int32_t int32; typedef int64_t int64;
 typedef enum {
 	QT_USE = 0,
 	QT_VAR,
@@ -53,17 +54,26 @@ int main(int argc, char **argv) {
 	uint8 tm = 0;
 	while (s < rb) {
 		const char c = in[s];
-		if (c == ' ' || c == '\n' || c == '\t' || c == '\r') {
+		putchar('\'');
+		if (c < 32) printf("%i", (int8)c); else putchar(c);
+		printf("':\n");
+		if (c <= ' ') {
+			tm = 0;
 			//
-		}
-		if (!tm) {
-			tokens[t].start = in + s;
-			tm = 1;
+		} else if ((c >= '!' && c <= '/') || (c >= ':' && c <= '@') || (c >= '[' && c <= '`') || (c >= '{' && c <= '~')) {
+			tm = 0;
+			//
+		} else if (c >= '0' && c <= '9') {
+			//
+		} else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+			if (!tm) {
+				tokens[t].start = in + s;
+				tm = 1;
+			}
 		}
 		tokens[t].len++;
 		s++;
 	}
-	printf("Hello (file size: %lu - %u)\n", ins, strSW(in, "use"));
 	free(tokens);
 	free(in);
 	return 0;
