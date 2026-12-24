@@ -10,11 +10,17 @@ typedef enum {
 	QT_VAR,
 	QT_FUNC,
 
+	QT_STRING,
+	QT_NUMBER,
+
+	QT_PERCENT, // %
 	QT_INFO_OPEN, // (
 	QT_INFO_CLOSE, // )
+	QT_STAR, // *
 	QT_PLUS, // +
 	QT_MINUS, // -
 	QT_DOT, // .
+	QT_SLASH, // /
 	QT_COLON, // :
 	QT_SEMI, // ;
 	QT_EQUALS, // =
@@ -29,11 +35,17 @@ const char* getTokenType(const tokenType t) { switch (t) {
 	case QT_VAR:        return "VAR";
 	case QT_FUNC:       return "FUNC";
 
+	case QT_STRING:     return "STRING";
+	case QT_NUMBER:     return "NUMBER";
+
+	case QT_PERCENT:    return "PERCENT";
 	case QT_INFO_OPEN:  return "INFO_OPEN";
 	case QT_INFO_CLOSE: return "INFO_CLOSE";
-	case QT_PLUS:        return "PLUS";
-	case QT_MINUS:        return "MINUS";
+	case QT_STAR:       return "STAR";
+	case QT_PLUS:       return "PLUS";
+	case QT_MINUS:      return "MINUS";
 	case QT_DOT:        return "DOT";
+	case QT_SLASH:      return "SLASH";
 	case QT_COLON:      return "COLON";
 	case QT_SEMI:       return "SEMI";
 	case QT_EQUALS:     return "EQUALS";
@@ -61,6 +73,18 @@ uint8 strSW(const char *a, uint64 len, const char *b) {
 	return b[len] == '\0';
 }
 #define ST(s, qt) if (strSW(tokens[t].start, tokens[t].len, s)) tokens[t].type = qt;
+uint8 isNum(const char* s, const uint64 l) {
+	uint8 hd = 0;
+	for (uint64 i = 0; i < l; i++) {
+		if (s[i] == '.') {
+			if (hd) return 0;
+			hd = 1;
+			continue;
+		}
+		if ('0' > s[i] || s[i] > '9') return 0;
+	}
+	return 1;
+}
 
 uint8 tf = 0;
 void _charToken(token* tkn, const char* s, const char c, const tokenType t) {
@@ -73,7 +97,7 @@ void _charToken(token* tkn, const char* s, const char c, const tokenType t) {
 #define charToken(ic, it) _charToken(&tokens[t], in + s, ic, it);
 int main(int argc, char **argv) {
 	(void)argc; (void)argv;
-	FILE* inf = fopen("program.qu", "rb");
+	FILE* inf = fopen(0 ? "program.qu" : "templates/02_arithmetic_and_vars.qu", "rb");
 	throwError(!inf, 1);
 	fseek(inf, 0, SEEK_END);
 	const uint64 ins = ftell(inf);
@@ -87,39 +111,62 @@ int main(int argc, char **argv) {
 		free(in);
 		return 1;
 	}
-	uint64 t = 0, s = 0;
-	uint8 tm = 0;
+	uint64 t = 0, s = 0, l = 1, ql = 0;
+	uint8 tm = 0, iq = 0;
+	printf("%03lu. ", l++);
 	while (s < rb) {
 		const char c = in[s];
 		tf = 0;
 		if (c <= ' ') {
 			s++;
+			if (c == '\n') printf("\n%03lu. ", l++);
 			continue;
 		}
-		if (tm && ((c >= '!' && c <= '/') || (c >= ':' && c <= '@') || (c >= '[' && c <= '`') || (c >= '{' && c <= '~'))) {
+		if (c == '"') {
+			iq = !iq;
+			if (!iq) {
+				tokens[t].type = QT_STRING;
+				tokens[t].len = ql;
+				printf("%s, ", getTokenType(tokens[t].type));
+				t++;
+			} else tokens[t].start = in + s;
+			s++;
+			continue;
+		}
+		if (iq) {
+			s++;
+			continue;
+		}
+		if (!iq && tm && ((c >= '!' && c <= '/') || (c >= ':' && c <= '@') || (c >= '[' && c <= '`') || (c >= '{' && c <= '~'))) {
 			tokens[t].type = QT_NAME;
-			ST("use", QT_USE)
+			if (isNum(tokens[t].start, tokens[t].len)) tokens[t].type = QT_NUMBER;
+			else ST("use", QT_USE)
 			else ST("var", QT_VAR)
 			else ST("func", QT_FUNC)
-			t++;
 			tm = 0;
+			printf("%s, ", getTokenType(tokens[t].type));
+			t++;
 		}
+		charToken('%', QT_PERCENT)
 		charToken('(', QT_INFO_OPEN)
 		charToken(')', QT_INFO_CLOSE)
+		charToken('*', QT_STAR)
 		charToken('+', QT_PLUS)
 		charToken('-', QT_MINUS)
 		charToken('.', QT_DOT)
+		charToken('/', QT_SLASH)
 		charToken(':', QT_COLON)
 		charToken(';', QT_SEMI)
 		charToken('=', QT_EQUALS)
 		charToken('{', QT_BOX_OPEN)
 		charToken('}', QT_BOX_CLOSE)
 		if (tf) {
+			printf("%s, ", getTokenType(tokens[t].type));
 			t++;
 			s++;
 			continue;
 		}
-		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+		if (('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9')) {
 			if (!tm) {
 				tokens[t].start = in + s;
 				tokens[t].len = 0;
@@ -129,11 +176,9 @@ int main(int argc, char **argv) {
 		}
 		s++;
 	}
-	for (uint64 i = 1; i <= t; i++) {
-		printf("%s", getTokenType(tokens[i - 1].type));
-		if (i < t) printf(", ");
-		if (!(i % 5)) putchar(10);
-	}
+	// putchar(10);
+	// putchar(10);
+	// for (uint64 i = 1; i <= t; i++) printf("%s, %c", getTokenType(tokens[i - 1].type), !(i % 5) ? 10 : 0);
 	putchar(10);
 	free(tokens);
 	free(in);
