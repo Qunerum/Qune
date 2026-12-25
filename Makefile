@@ -20,8 +20,8 @@ else
     TARGET_CC = $(CC_LINUX)
 endif
 
-TARGET = $(BUILD_DIR)/qcp$(EXT)
-TARGET_ARGS ?= -i program.qcp -bfc $(OBJ) -o $(BUILD_DIR)/program -mir -rac
+TARGET = $(BUILD_DIR)/qune$(EXT)
+TARGET_ARGS ?= -rdev -i program.qu -b $(OBJ) -o $(BUILD_DIR)/program -drllfwc
 
 all: linux win
 
