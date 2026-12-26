@@ -21,7 +21,7 @@ else
 endif
 
 TARGET = $(BUILD_DIR)/qune$(EXT)
-TARGET_ARGS ?= -rdev -i program.qu -b $(OBJ) -o $(BUILD_DIR)/program -drllfwc
+TARGET_ARGS ?= -rdev -i program.qune -b $(OBJ) -o $(BUILD_DIR)/program -drllfwc
 
 all: linux win
 

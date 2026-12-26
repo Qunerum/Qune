@@ -5,5 +5,5 @@ func. main: void() {
 	var. y: i32 = 12;
 	x += 5;
 	x -= y;
-	println("x = {x}");
+	println("x = \" {x}");
 }
