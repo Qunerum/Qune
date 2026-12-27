@@ -11,6 +11,7 @@ static const char* getNodeType(const nodeType t) { switch (t) {
 	case QN_NAME:       return "NAME";
 	case QN_TYPE:       return "TYPE";
 	case QN_VALUE:      return "VALUE";
+	case QN_ARG:        return "ARG";
 
 	case QN_ADD:        return "ADD";
 	case QN_SUB:        return "SUB";
@@ -20,23 +21,25 @@ static const char* getNodeType(const nodeType t) { switch (t) {
 	case QN_USE:        return "USE";
 	case QN_VAR:        return "VAR";
 	case QN_FUNC:       return "FUNC";
+	case QN_CALL:       return "CALL";
 	}                   return "UNKOWN";
 }
 static uint64 t = 0;
 static uint32 d = 0;
 static node* ast = 0;
-static void addNode(const nodeType t, const token* v, const uint8 pd) {
+static void addNode(const nodeType nt, const token* v, const uint8 pd) {
 	if (!v) return;
 	putchar('|');
 	for (uint32 i = 0; i < d; i++) printf(pd ? "   |" : "---|");
 	for (uint8 i = 0; i < pd; i++) printf(pd ? "    " : "----");
-	if (flag(dev)) printf("%s %s: '", !pd ? "-" : "\\-", getNodeType(t));
+	if (flag(dev)) printf("%s %s: '", !pd ? "-" : "\\-", getNodeType(nt));
 	for (uint64 i = 0; i < v->len; i++) putchar(v->start[i]);
 	printf("'\n");
 }
-static uint64 tcn = 0;
+static uint64 tc = 0;
 static const token* expectTkn(const token* tkns, const tokenType e, const char* a, const char* b) {
 	t++;
+	if (t >= tc) return NULL;
 	const state sa = !a[1], sb = !b[1];
 	const char *za = sa ? "'" : "", *zb = sb ? "'" : "";
 	throwError(tkns[t].type != e, "Expected %s%s%s after %s%s%s", za, a, za, zb, b, zb);
@@ -44,20 +47,33 @@ static const token* expectTkn(const token* tkns, const tokenType e, const char* 
 }
 static state isTkn(const token* tkns, const tokenType e, const token** tv) {
 	t++;
+	if (t >= tc) return false;
 	const state i = tkns[t].type == e;
 	if (!i) t--;
 	if (tv) *tv = &tkns[t];
 	return i;
 }
-state makeAST(const token* tv, const uint64 tc) {
+static void checkBox(const token* tkns) {
+	if (tkns[t].type != QT_BOX_OPEN || t >= tc - 1) return;
+	uint64 lt = t;
+	t++;
+	uint16 d = 1;
+	while (d > 0 && lt < tc) {
+		lt++;
+		if (tkns[lt].type == QT_BOX_OPEN) d++;
+		else if (tkns[lt].type == QT_BOX_CLOSE) d--;
+	}
+	throwError(d, "Please close the parenthesis!\n  The '{' is on line %u, but no '}' was found.", tkns[t].line);
+}
+state makeAST(const token* tv, const uint64 mtc) {
 	ast = malloc(QUN_JUMP * sizeof(node));
 	if (!ast) return true;
-	tcn = tc;
+	tc = mtc;
 	printf("\nParser Tree:\n");
 	while (t < tc) {
 		switch (tv[t].type) {
 			case QT_NAME: {
-				const token* target = &tv[t];
+				const token *target = &tv[t];
 				if (isTkn(tv, QT_PLUS, 0)) {
 					expectTkn(tv, QT_EQUALS, "=", "+");
 					const token* v = 0;
@@ -72,6 +88,13 @@ state makeAST(const token* tv, const uint64 tc) {
 					expectTkn(tv, QT_SEMI, ";", "value");
 					addNode(QN_SUB, target, 0);
 					addNode(QN_VALUE, v, 1);
+				} else if (isTkn(tv, QT_INFO_OPEN, 0)) {
+					// checkInfo
+					const token* v = expectTkn(tv, QT_STRING, " ", " ");
+					t += 1;
+					expectTkn(tv, QT_SEMI, ")", ";");
+					addNode(QN_CALL, target, 0);
+					addNode(QN_ARG, v, 1);
 				}
 				break; }
 			case QT_USE: {
@@ -98,9 +121,10 @@ state makeAST(const token* tv, const uint64 tc) {
 				expectTkn(tv, QT_COLON, ":", "func name");
 				const token* vt = expectTkn(tv, QT_NAME, "func type", ":");
 				expectTkn(tv, QT_INFO_OPEN, "(", "func type");
-				// obsługa argumentów
+				// checkInfo
 				expectTkn(tv, QT_INFO_CLOSE, ")", "func args");
 				expectTkn(tv, QT_BOX_OPEN, "{", ")");
+				checkBox(tv);
 				addNode(QN_FUNC, vn, 0);
 				addNode(QN_TYPE, vt, 1);
 				d++;

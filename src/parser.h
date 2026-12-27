@@ -8,6 +8,7 @@ typedef enum {
 	QN_NAME = 0,
 	QN_TYPE,
 	QN_VALUE,
+	QN_ARG,
 
 	QN_ADD,
 	QN_SUB,
@@ -17,6 +18,7 @@ typedef enum {
 	QN_USE,
 	QN_VAR,
 	QN_FUNC,
+	QN_CALL
 } nodeType;
 typedef struct {
 	nodeType type;

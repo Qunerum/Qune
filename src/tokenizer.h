@@ -31,7 +31,7 @@ typedef enum {
 typedef struct {
 	tokenType type;
 	const char* start;
-	uint64 len;
+	uint64 len, line;
 } token;
 
 state initTokenizer();

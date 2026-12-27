@@ -37,6 +37,7 @@ static const char* getTokenType(const tokenType t) { switch (t) {
 static token* tokens = 0;
 static state tknFound = false;
 static uint32 t = 0;
+static uint64 line = 0;
 
 state initTokenizer() {
 	tokens = malloc(QUT_JUMP * sizeof(token));
@@ -56,20 +57,22 @@ static void _charToken(token* tkn, const char* s, const char c, const tokenType 
 }
 #define charToken(ic, it) _charToken(&tokens[t], in + s, ic, it);
 static void addTkn() {
+	tokens[t].line = line;
 	if (flag(dev)) printf("%s%s", getTokenType(tokens[t].type), tokens[t].type == QT_EOF ? "" : ", ");
 	t++;
 }
 
 token* tokenize(char* in, const uint64 rb, uint64* tc) {
 	state inQuote = false, tknMaking = false, isSymbol = false;
-	uint64 s = 0, quoteLen = 0, line = 0;
-	if (flag(dev)) printf("%03llu. ", (unsigned long long)(line++));
+	uint64 s = 0, quoteLen = 0;
+	if (flag(dev)) printf("%03llu. ", (unsigned long long)(line++) + 1);
 	while (s < rb) {
 		const char c = in[s];
 		tknFound = 0;
+		quoteLen++;
 		if (c <= ' ') {
 			s++;
-			if (flag(dev) && c == '\n') printf("\n%03llu. ", (unsigned long long)(line++));
+			if (flag(dev) && c == '\n') printf("\n%03llu. ", (unsigned long long)(line++) + 1);
 			continue;
 		}
 		if (isSymbol) {
@@ -86,9 +89,12 @@ token* tokenize(char* in, const uint64 rb, uint64* tc) {
 			inQuote = !inQuote;
 			if (!inQuote) {
 				tokens[t].type = QT_STRING;
-				tokens[t].len = quoteLen;
+				tokens[t].len = quoteLen - 1;
 				addTkn();
-			} else tokens[t].start = in + s;
+			} else {
+				tokens[t].start = in + s + 1;
+				quoteLen = 0;
+			}
 			s++;
 			continue;
 		}
