@@ -4,6 +4,27 @@
 #include "tokenizer.h"
 #include "types.h"
 
-void makeAST(const token* t, const uint64 tc);
+typedef enum {
+	QN_NAME = 0,
+	QN_TYPE,
+	QN_VALUE,
+
+	QN_ADD,
+	QN_SUB,
+	QN_MUL,
+	QN_DIV,
+
+	QN_USE,
+	QN_VAR,
+	QN_FUNC,
+} nodeType;
+typedef struct {
+	nodeType type;
+	uint32 depth;
+	const char* value;
+	uint64 len;
+} node;
+
+state makeAST(const token* t, const uint64 tc);
 
 #endif

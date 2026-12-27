@@ -14,19 +14,19 @@ typedef enum {
 
 	QT_PERCENT,   // %
 	QT_INFO_OPEN, // (
-		QT_INFO_CLOSE,// )
-		QT_STAR,      // *
-		QT_PLUS,      // +
-		QT_MINUS,     // -
-		QT_DOT,       // .
-		QT_SLASH,     // /
-		QT_COLON,     // :
-		QT_SEMI,      // ;
-		QT_EQUALS,    // =
-		QT_BOX_OPEN,  // {
-		QT_BOX_CLOSE, // }
+	QT_INFO_CLOSE,// )
+	QT_STAR,      // *
+	QT_PLUS,      // +
+	QT_MINUS,     // -
+	QT_DOT,       // .
+	QT_SLASH,     // /
+	QT_COLON,     // :
+	QT_SEMI,      // ;
+	QT_EQUALS,    // =
+	QT_BOX_OPEN,  // {
+	QT_BOX_CLOSE, // }
 
-		QT_EOF
+	QT_EOF
 } tokenType;
 typedef struct {
 	tokenType type;

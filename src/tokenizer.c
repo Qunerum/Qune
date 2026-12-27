@@ -7,7 +7,7 @@
 
 #define QUT_JUMP 128
 
-const char* getTokenType(const tokenType t) { switch (t) {
+static const char* getTokenType(const tokenType t) { switch (t) {
 	case QT_NAME:       return "NAME";
 	case QT_USE:        return "USE";
 	case QT_VAR:        return "VAR";

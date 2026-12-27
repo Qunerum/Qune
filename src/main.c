@@ -1,3 +1,4 @@
+#include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include "tokenizer.h"
@@ -6,9 +7,14 @@
 #include "types.h"
 #include "main.h"
 
-void throwError(const int state, const char* s) {
+void throwError(const int state, const char* s, ...) {
 	if (!state) return;
-	printf("\n[Qune ERROR]: %s\n", s);
+	printf("\n[Qune ERROR]: ");
+	va_list args;
+	va_start(args, s);
+	vprintf(s, args);
+	va_end(args);
+	putchar(10);
 	exit(1);
 }
 
@@ -57,8 +63,12 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 	uint64 tc = 0;
-	const token* t = tokenize(in, rb, &tc);
-	makeAST(t, tc);
+	token* t = tokenize(in, rb, &tc);
+	if (makeAST(t, tc)) {
+		free(in);
+		free(t);
+		return 1;
+	}
 	free(in);
 	return 0;
 }

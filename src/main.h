@@ -13,6 +13,6 @@
 #define flag(fl) (flags & QUF_##fl)
 extern uint8 flags;
 
-void throwError(const int state, const char* s);
+void throwError(const int state, const char* s, ...);
 
 #endif
