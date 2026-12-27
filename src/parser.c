@@ -68,9 +68,7 @@ state makeAST(const token* tv, const uint64 tc) {
 				} else if (isTkn(tv, QT_MINUS, 0)) {
 					expectTkn(tv, QT_EQUALS, "=", "-");
 					const token* v = 0;
-					if (!isTkn(tv, QT_NUMBER, &v) && !isTkn(tv, QT_NAME, &v)) {
-						throwError(1, "Expected number or name after '-='");
-					}
+					throwError(!isTkn(tv, QT_NUMBER, &v) && !isTkn(tv, QT_NAME, &v), "Expected number or name after '-='");
 					expectTkn(tv, QT_SEMI, ";", "value");
 					addNode(QN_SUB, target, 0);
 					addNode(QN_VALUE, v, 1);
