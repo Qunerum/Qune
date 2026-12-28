@@ -5,7 +5,7 @@
 #include "types.h"
 #include "main.h"
 
-#define QUT_JUMP 128
+#define QUT_JUMP 32
 
 static const char* getTokenType(const tokenType t) { switch (t) {
 	case QT_NAME:       return "NAME";
@@ -36,11 +36,12 @@ static const char* getTokenType(const tokenType t) { switch (t) {
 
 static token* tokens = 0;
 static state tknFound = false;
-static uint32 t = 0;
+static uint32 t = 0, m = 0;
 static uint64 line = 0;
 
 state initTokenizer() {
 	tokens = malloc(QUT_JUMP * sizeof(token));
+	m = QUT_JUMP;
 	return !tokens;
 }
 void endTokenizer() {
@@ -60,11 +61,20 @@ static void addTkn() {
 	tokens[t].line = line;
 	if (flag(dev)) printf("%s%s", getTokenType(tokens[t].type), tokens[t].type == QT_EOF ? "" : ", ");
 	t++;
+	if (t >= m) {
+		const uint32 om = m;
+		token* nt = realloc(tokens, (m + QUT_JUMP) * sizeof(token));
+		throwError(!nt, "Failed to reallocate token buffer (requested %llu bytes)", (unsigned long long)((m + QUT_JUMP) * sizeof(token)));
+		tokens = nt;
+		m += QUT_JUMP;
+		log(rdev, "Tokenizer - realloc from %u Tkns to %u Tkns", om, m)
+	}
 }
 
 token* tokenize(char* in, const uint64 rb, uint64* tc) {
 	state inQuote = false, tknMaking = false, isSymbol = false;
 	uint64 s = 0, quoteLen = 0;
+	log(rdev, "Tokenizer step: %u", QUT_JUMP)
 	if (flag(dev)) printf("%03llu. ", (unsigned long long)(line++) + 1);
 	while (s < rb) {
 		const char c = in[s];

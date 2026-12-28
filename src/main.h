@@ -11,6 +11,7 @@
 #define QUF_drllf   0b00000100
 #define QUF_drllfwc 0b00001000
 #define flag(fl) (flags & QUF_##fl)
+#define log(fl, msg, ...) if (flag(fl)) printf("\n[" #fl "] " msg "\n", ##__VA_ARGS__);
 extern uint8 flags;
 
 void throwError(const int state, const char* s, ...);

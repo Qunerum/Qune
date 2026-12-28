@@ -42,7 +42,7 @@ static const token* expectTkn(const token* tkns, const tokenType e, const char* 
 	if (t >= tc) return NULL;
 	const state sa = !a[1], sb = !b[1];
 	const char *za = sa ? "'" : "", *zb = sb ? "'" : "";
-	throwError(tkns[t].type != e, "Expected %s%s%s after %s%s%s", za, a, za, zb, b, zb);
+	throwError(tkns[t].type != e, "Expected %s%s%s after %s%s%s on line %u", za, a, za, zb, b, zb, tkns[t].line);
 	return &tkns[t];
 }
 static state isTkn(const token* tkns, const tokenType e, const token** tv) {
@@ -53,17 +53,17 @@ static state isTkn(const token* tkns, const tokenType e, const token** tv) {
 	if (tv) *tv = &tkns[t];
 	return i;
 }
-static void checkBox(const token* tkns) {
-	if (tkns[t].type != QT_BOX_OPEN || t >= tc - 1) return;
-	uint64 lt = t;
-	t++;
-	uint16 d = 1;
-	while (d > 0 && lt < tc) {
+static void checkPairAt(const token* tkns, uint64 open_idx, tokenType open_t, tokenType close_t, char open_ch, char close_ch) {
+	if (open_idx >= tc || tkns[open_idx].type != open_t) return;
+	const uint64 open_line = tkns[open_idx].line;
+	uint64 lt = open_idx + 1;
+	int64 depth = 1;
+	while (lt < tc && depth > 0) {
+		if (tkns[lt].type == open_t) depth++;
+		else if (tkns[lt].type == close_t) depth--;
 		lt++;
-		if (tkns[lt].type == QT_BOX_OPEN) d++;
-		else if (tkns[lt].type == QT_BOX_CLOSE) d--;
 	}
-	throwError(d, "Please close the parenthesis!\n  The '{' is on line %u, but no '}' was found.", tkns[t].line);
+	throwError(depth > 0, "Please close '%c'! The '%c' is on line %llu, but no '%c' was found.", close_ch, open_ch, (unsigned long long)open_line, close_ch);
 }
 state makeAST(const token* tv, const uint64 mtc) {
 	ast = malloc(QUN_JUMP * sizeof(node));
@@ -89,12 +89,15 @@ state makeAST(const token* tv, const uint64 mtc) {
 					addNode(QN_SUB, target, 0);
 					addNode(QN_VALUE, v, 1);
 				} else if (isTkn(tv, QT_INFO_OPEN, 0)) {
-					// checkInfo
-					const token* v = expectTkn(tv, QT_STRING, " ", " ");
-					t += 1;
-					expectTkn(tv, QT_SEMI, ")", ";");
+					checkPairAt(tv, t, QT_INFO_OPEN, QT_INFO_CLOSE, '(', ')');
+					int64 depth = 1;
+					while (t + 1 < tc && depth > 0) {
+						t++;
+						if (tv[t].type == QT_INFO_OPEN) depth++;
+						else if (tv[t].type == QT_INFO_CLOSE) depth--;
+					}
+					expectTkn(tv, QT_SEMI, ";", ")");
 					addNode(QN_CALL, target, 0);
-					addNode(QN_ARG, v, 1);
 				}
 				break; }
 			case QT_USE: {
@@ -120,11 +123,12 @@ state makeAST(const token* tv, const uint64 mtc) {
 				const token* vn = expectTkn(tv, QT_NAME, "func name", ".");
 				expectTkn(tv, QT_COLON, ":", "func name");
 				const token* vt = expectTkn(tv, QT_NAME, "func type", ":");
-				expectTkn(tv, QT_INFO_OPEN, "(", "func type");
-				// checkInfo
+				const token* open_info = expectTkn(tv, QT_INFO_OPEN, "(", "func type");
+				if (open_info) checkPairAt(tv, t, QT_INFO_OPEN, QT_INFO_CLOSE, '(', ')');
+				// obsługa argumentów (na razie pusto)
 				expectTkn(tv, QT_INFO_CLOSE, ")", "func args");
-				expectTkn(tv, QT_BOX_OPEN, "{", ")");
-				checkBox(tv);
+				const token* open_box = expectTkn(tv, QT_BOX_OPEN, "{", ")");
+				if (open_box) checkPairAt(tv, t, QT_BOX_OPEN, QT_BOX_CLOSE, '{', '}');
 				addNode(QN_FUNC, vn, 0);
 				addNode(QN_TYPE, vt, 1);
 				d++;
@@ -144,7 +148,7 @@ state makeAST(const token* tv, const uint64 mtc) {
 			case QT_SEMI: break;
 			case QT_EQUALS: break;
 			case QT_BOX_OPEN: break;
-			case QT_BOX_CLOSE: break;
+			case QT_BOX_CLOSE: if (d > 0) d--; break;
 
 			case QT_EOF: break;
 		}
